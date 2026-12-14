@@ -5,25 +5,62 @@ const FIELD_SIZE = 20;
 
 // Змейка: список клеток. Первая клетка это голова.
 // Счёт с 1: x это столбец (слева направо), y это строка (снизу вверх)
-const snake = [
+let snake = [
   { x: 5, y: 5 }, // голова
   { x: 4, y: 5 }, // тело
   { x: 3, y: 5 }, // хвост
 ];
 
 // Еда: одна клетка, поэтому это не список, а один объект
-const food = { x: 10, y: 5 };
+let food = { x: 10, y: 5 };
 // Направление движения змейки:
 // { x: 1, y: 0 }  — вправо
 // { x: -1, y: 0 } — влево
 // { x: 0, y: 1 }  — вверх (потому что в наших правилах y растёт снизу вверх)
 // { x: 0, y: -1 } — вниз
 let direction = { x: 1, y: 0 };
+// Следующее направление, которое игрок выбрал с клавиатуры (применится на следующем шаге)
+let nextDirection = { x: 1, y: 0 };
 // Состояние игры: 'playing' (играем), 'paused' (пауза), 'gameover' (проигрыш)
 let gameState = 'playing';
+// Счёт игрока: сколько яблок съела змейка
+let score = 0;
+// Функция ставит еду в случайную свободную клетку
+function spawnFood() {
+  // 1. Создаём пустой список для всех свободных клеток
+  const freeCells = [];
 
+  // 2. Перебираем все столбцы (x от 1 до 20) и все строки (y от 1 до 20)
+  for (let x = 1; x <= FIELD_SIZE; x++) {
+    for (let y = 1; y <= FIELD_SIZE; y++) {
+      // Проверяем, есть ли на клетке (x, y) хотя бы один кусочек змейки
+      const isOccupied = snake.some(segment => segment.x === x && segment.y === y);
+
+      // Если клетка НЕ занята змейкой — добавляем её в список свободных
+      if (!isOccupied) {
+        freeCells.push({ x, y });
+      }
+    }
+  }
+
+  // 3. Если свободных клеток больше нет (змейка заняла всё поле) — это победа!
+  if (freeCells.length === 0) {
+    gameState = 'win'; // или 'gameover', позже выведем экран победы
+    return;
+  }
+
+  // 4. Выбираем случайный номер клетки от 0 до (длина списка - 1)
+  const randomIndex = Math.floor(Math.random() * freeCells.length);
+
+  // 5. Ставим еду в выбранную свободную клетку
+  food = freeCells[randomIndex];
+}
+  
 // Функция делает один шаг змейки по клеткам
 function moveSnake() {
+  // 0. Применяем направление, которое игрок успел выбрать к этому шагу
+  direction = nextDirection;
+
   // 1. Находим текущую голову (она всегда первая в списке, под номером 0)
   const head = snake[0];
 
@@ -33,13 +70,53 @@ function moveSnake() {
     y: head.y + direction.y
   };
 
-  // 3. Добавляем новую голову в самое начало списка
+  // 3. Проверяем, попала ли новая голова на клетку с едой
+  const ateFood = (newHead.x === food.x && newHead.y === food.y);
+
+  // 4. Проверяем столкновение со стенами (поле от 1 до 20)
+  const hitWall = (
+    newHead.x < 1 || newHead.x > FIELD_SIZE ||
+    newHead.y < 1 || newHead.y > FIELD_SIZE
+  );
+
+  // 5. Проверяем столкновение с телом змейки
+  // Если еду не съели, самый кончик хвоста сейчас уедет, поэтому проверяем всё тело без него
+  const bodyToCheck = ateFood ? snake : snake.slice(0, -1);
+  const hitSelf = bodyToCheck.some(segment => segment.x === newHead.x && segment.y === newHead.y);
+
+  // Если врезались в стену или в себя — останавливаем игру
+  if (hitWall || hitSelf) {
+    gameState = 'gameover';
+    return;
+  }
+
+  // 6. Добавляем новую голову в самое начало списка
   snake.unshift(newHead);
 
-  // 4. Удаляем последнюю клетку с конца списка (хвост подтягивается)
-  snake.pop();
+  if (ateFood) {
+    // Если съели еду: прибавляем очко, ставим новую еду и НЕ удаляем хвост (змейка растёт!)
+    score += 1;
+    spawnFood();
+  } else {
+    // Если еду не съели: удаляем последнюю клетку с конца списка (хвост подтягивается)
+    snake.pop(); 
+  }   
 }
-
+// Функция сбрасывает игру в начальное состояние для новой партии
+function restartGame() {
+  snake = [
+    { x: 5, y: 5 }, // голова
+    { x: 4, y: 5 }, // тело
+    { x: 3, y: 5 }, // хвост
+  ];
+  direction = { x: 1, y: 0 };
+  nextDirection = { x: 1, y: 0 };
+  score = 0;
+  accumulatedTime = 0;
+  lastTime = 0;
+  gameState = 'playing';
+  spawnFood();
+}
 
 // ===== ОТРИСОВКА (здесь живут пиксели) =====
 
@@ -87,13 +164,43 @@ function drawCell(cell, color) {
 
 // Рисует всё поле целиком
 function draw() {
-  ctx.clearRect(0, 0, FIELD_SIZE * CELL_SIZE, FIELD_SIZE * CELL_SIZE);
+  const fieldPx = FIELD_SIZE * CELL_SIZE;
+  ctx.clearRect(0, 0, fieldPx, fieldPx);
+
   snake.forEach(cell => drawCell(cell, 'green'));
   drawCell(food, 'red');
+  // Рисуем текущий счёт в левом верхнем углу во время игры
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Счёт: ' + score, 10, 22);
+
+  // Если игра окончена (проигрыш или победа), рисуем экран с итогом поверх поля
+  if (gameState === 'gameover' || gameState === 'win') {
+    ctx.fillStyle = 'rgba(85, 71, 71, 0.7)'; // полупрозрачный чёрный фон
+    ctx.fillRect(0, 0, fieldPx, fieldPx);
+
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'center';
+
+    // Заголовок
+    ctx.font = 'bold 28px sans-serif';
+    const title = gameState === 'win' ? 'Победа!' : 'Игра окончена';
+    ctx.fillText(title, fieldPx / 2, fieldPx / 2 - 20);
+
+    // Итоговый счёт
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Счёт: ' + score, fieldPx / 2, fieldPx / 2 + 15);
+
+    // Подсказка для перезапуска
+    ctx.font = '14px sans-serif';
+    ctx.fillText('Нажмите Пробел или Enter, чтобы начать заново', fieldPx / 2, fieldPx / 2 + 50);
+  }
 }
 
 // Настраиваем и рисуем при запуске, а также при повороте телефона
 setupCanvas();
+spawnFood();
 draw();
 // ===== ИГРОВОЙ ЦИКЛ =====
 
@@ -143,5 +250,33 @@ window.addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && gameState === 'playing') {
     gameState = 'paused';
+  }
+});
+
+// ===== УПРАВЛЕНИЕ С КЛАВИАТУРЫ =====
+document.addEventListener('keydown', (event) => {
+  // Если игра окончена и нажали Пробел или Enter — начинаем заново
+  if ((gameState === 'gameover' || gameState === 'win') && (event.key === ' ' || event.key === 'Enter')) {
+    restartGame();
+    return;
+  }
+  // Если игра не идёт (на паузе или проиграна) — игнорируем нажатия
+  if (gameState !== 'playing') return;
+
+  // Вверх (Стрелка вверх или W / Ц)
+  if ((event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === 'ц' || event.key === 'Ц') && direction.y !== -1) {
+    nextDirection = { x: 0, y: 1 };
+  }
+  // Вниз (Стрелка вниз или S / Ы)
+  else if ((event.key === 'ArrowDown' || event.key === 's' || event.key === 'S' || event.key === 'ы' || event.key === 'Ы') && direction.y !== 1) {
+    nextDirection = { x: 0, y: -1 };
+  }
+  // Влево (Стрелка влево или A / Ф)
+  else if ((event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A' || event.key === 'ф' || event.key === 'Ф') && direction.x !== 1) {
+    nextDirection = { x: -1, y: 0 };
+  }
+  // Вправо (Стрелка вправо или D / В)
+  else if ((event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D' || event.key === 'в' || event.key === 'В') && direction.x !== -1) {
+    nextDirection = { x: 1, y: 0 };
   }
 });
