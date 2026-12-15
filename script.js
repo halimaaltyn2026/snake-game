@@ -116,12 +116,16 @@ function restartGame() {
   lastTime = 0;
   gameState = 'playing';
   spawnFood();
+  restartBtn.style.display = 'none'; // прячем кнопку при старте новой игры
 }
 
 // ===== ОТРИСОВКА (здесь живут пиксели) =====
 
 const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
+const restartBtn = document.getElementById('restart-btn');
+// При нажатии на кнопку «Заново» перезапускаем игру
+restartBtn.addEventListener('click', restartGame);
 
 // Размер клетки в пикселях. Считается при настройке холста
 let CELL_SIZE = 20;
@@ -177,6 +181,7 @@ function draw() {
 
   // Если игра окончена (проигрыш или победа), рисуем экран с итогом поверх поля
   if (gameState === 'gameover' || gameState === 'win') {
+    restartBtn.style.display = 'block'; // показываем кнопку «Заново»
     ctx.fillStyle = 'rgba(85, 71, 71, 0.7)'; // полупрозрачный чёрный фон
     ctx.fillRect(0, 0, fieldPx, fieldPx);
 
@@ -192,9 +197,6 @@ function draw() {
     ctx.font = '20px sans-serif';
     ctx.fillText('Счёт: ' + score, fieldPx / 2, fieldPx / 2 + 15);
 
-    // Подсказка для перезапуска
-    ctx.font = '14px sans-serif';
-    ctx.fillText('Нажмите Пробел или Enter, чтобы начать заново', fieldPx / 2, fieldPx / 2 + 50);
   }
 }
 

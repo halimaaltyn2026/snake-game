@@ -6,7 +6,29 @@
   <title>Змейка</title>
 </head>
 <body>
-  <canvas id="field" style="border:1px solid black"></canvas>
+ <div style="position: relative; display: inline-block;">
+    <canvas id="field" style="border: 1px solid black; display: block;"></canvas>
+    <button
+      id="restart-btn"
+      style="
+        display: none;
+        position: absolute;
+        left: 50%;
+        top: 68%;
+        transform: translate(-50%, -50%);
+        padding: 10px 24px;
+        font-size: 16px;
+        font-weight: bold;
+        color: white;
+        background-color: #2e7d32;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      "
+    >
+      Заново
+    </button>
+  </div>
 <script src="script.js"></script>
 </body>
 </html>
