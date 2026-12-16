@@ -124,6 +124,20 @@ function restartGame() {
 const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
 const restartBtn = document.getElementById('restart-btn');
+const pauseBtn = document.getElementById('pause-btn');
+
+// Функция переключает игру между активным режимом и паузой
+function togglePause() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    pauseBtn.textContent = 'Продолжить';
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    pauseBtn.textContent = 'Пауза';
+  }
+}
+
+pauseBtn.addEventListener('click', togglePause);
 // При нажатии на кнопку «Заново» перезапускаем игру
 restartBtn.addEventListener('click', restartGame);
 
@@ -178,6 +192,16 @@ function draw() {
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('Счёт: ' + score, 10, 22);
+  // Если игра на паузе — рисуем полупрозрачный фон и надпись «Пауза»
+  if (gameState === 'paused') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(0, 0, fieldPx, fieldPx);
+
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('Пауза', fieldPx / 2, fieldPx / 2);
+  }
 
   // Если игра окончена (проигрыш или победа), рисуем экран с итогом поверх поля
   if (gameState === 'gameover' || gameState === 'win') {
@@ -252,6 +276,9 @@ window.addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && gameState === 'playing') {
     gameState = 'paused';
+    pauseBtn.textContent = 
+
+'Продолжить';
   }
 });
 
@@ -262,8 +289,18 @@ document.addEventListener('keydown', (event) => {
     restartGame();
     return;
   }
+  // Нажатие на Пробел во время игры или паузы переключает паузу
+  if ((gameState === 'playing' || gameState === 'paused') && event.key === ' ') {
+    event.preventDefault(); // чтобы пробел не прокручивал страницу и не нажимал кнопку повторно
+    togglePause();
+    return;
+  }
   // Если игра не идёт (на паузе или проиграна) — игнорируем нажатия
   if (gameState !== 'playing') return;
+  // Во время активной игры запрещаем стрелкам прокручивать страницу
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+  }
 
   // Вверх (Стрелка вверх или W / Ц)
   if ((event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === 'ц' || event.key === 'Ц') && direction.y !== -1) {
