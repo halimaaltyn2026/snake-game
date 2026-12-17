@@ -319,3 +319,79 @@ document.addEventListener('keydown', (event) => {
     nextDirection = { x: 1, y: 0 };
   }
 });
+// ===== УПРАВЛЕНИЕ СВАЙПАМИ НА ТЕЛЕФОНЕ =====
+let touchStartX = 0;
+let touchStartY = 0;
+
+// Минимальная длина свайпа в пикселях, чтобы отличить его от случайного касания (тапа)
+const MIN_SWIPE_DISTANCE = 30;
+
+// 1. Запоминаем точку, где палец коснулся игрового поля
+canvas.addEventListener('touchstart', (event) => {
+  // Отменяем стандартную реакцию браузера на касание поля
+  event.preventDefault();
+
+  const touch = event.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}, { passive: false });
+
+// 2. Блокируем прокрутку страницы, пока палец ведёт по игровому полю
+canvas.addEventListener('touchmove', (event) => {
+  event.preventDefault();
+}, { passive: false });
+
+// 3. Когда палец оторвался от экрана — определяем направление свайпа
+canvas.addEventListener('touchend', (event) => {
+  if (gameState !== 'playing') return;
+
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - touchStartX; // сдвиг по горизонтали (+ вправо, - влево)
+  const deltaY = touch.clientY - touchStartY; // сдвиг по вертикали (+ вниз, - вверх)
+
+  // Проверяем, достаточно ли длинным был жест (не случайный тап)
+  if (Math.abs(deltaX) < MIN_SWIPE_DISTANCE && Math.abs(deltaY) < MIN_SWIPE_DISTANCE) {
+    return;
+  }
+
+  // Определяем, в какую сторону палец сдвинулся сильнее: по горизонтали или по вертикали
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    // Горизонтальный свайп
+    if (deltaX > 0 && direction.x !== -1) {
+      nextDirection = { x: 1, y: 0 };  // свайп вправо
+    } else if (deltaX < 0 && direction.x !== 1) {
+      nextDirection = { x: -1, y: 0 }; // свайп влево
+    }
+  } else {
+    // Вертикальный свайп (на экране Y растёт вниз, а в нашей модели Y растёт вверх!)
+    if (deltaY > 0 && direction.y !== 1) {
+      nextDirection = { x: 0, y: -1 }; // палец вниз -> змейка вниз
+    } else if (deltaY < 0 && direction.y !== -1) {
+      nextDirection = { x: 0, y: 1 };  // палец вверх -> змейка вверх
+    }
+  }
+});
+// ===== УПРАВЛЕНИЕ ЭКРАННЫМИ КНОПКАМИ =====
+document.getElementById('btn-up').addEventListener('click', () => {
+  if (gameState === 'playing' && direction.y !== -1) {
+    nextDirection = { x: 0, y: 1 };
+  }
+});
+
+document.getElementById('btn-down').addEventListener('click', () => {
+  if (gameState === 'playing' && direction.y !== 1) {
+    nextDirection = { x: 0, y: -1 };
+  }
+});
+
+document.getElementById('btn-left').addEventListener('click', () => {
+  if (gameState === 'playing' && direction.x !== 1) {
+    nextDirection = { x: -1, y: 0 };
+  }
+});
+
+document.getElementById('btn-right').addEventListener('click', () => {
+  if (gameState === 'playing' && direction.x !== -1) {
+    nextDirection = { x: 1, y: 0 };
+  }
+});
