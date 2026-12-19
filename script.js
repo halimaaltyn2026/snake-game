@@ -25,6 +25,14 @@ let nextDirection = { x: 1, y: 0 };
 let gameState = 'playing';
 // Счёт игрока: сколько яблок съела змейка
 let score = 0;
+// Лучший результат: загружаем из памяти браузера (если там пусто — ставим 0)
+let highScore = Number(localStorage.getItem('snakeHighScore')) || 0;
+
+// Флаг: побит ли рекорд в текущей партии (чтобы выделить на экране проигрыша)
+let isNewRecord = false;
+
+// Время текущей партии в секундах
+let elapsedTime = 0;
 // Функция ставит еду в случайную свободную клетку
 function spawnFood() {
   // 1. Создаём пустой список для всех свободных клеток
@@ -96,6 +104,12 @@ function moveSnake() {
   if (ateFood) {
     // Если съели еду: прибавляем очко, ставим новую еду и НЕ удаляем хвост (змейка растёт!)
     score += 1;
+    // Если текущий счёт превысил рекорд — обновляем рекорд и сохраняем в память браузера
+    if (score > highScore) {
+      highScore = score;
+      isNewRecord = true;
+      localStorage.setItem('snakeHighScore', highScore);
+    }
     spawnFood();
   } else {
     // Если еду не съели: удаляем последнюю клетку с конца списка (хвост подтягивается)
@@ -112,6 +126,8 @@ function restartGame() {
   direction = { x: 1, y: 0 };
   nextDirection = { x: 1, y: 0 };
   score = 0;
+  isNewRecord = false;
+  elapsedTime = 0;
   accumulatedTime = 0;
   lastTime = 0;
   gameState = 'playing';
@@ -254,6 +270,8 @@ function gameLoop(currentTime) {
   const deltaTime = currentTime - lastTime;
   lastTime = currentTime;
   accumulatedTime += deltaTime;
+  // Копим время текущей партии в секундах (deltaTime в миллисекундах, поэтому делим на 1000)
+  elapsedTime += deltaTime / 1000;
 
   // 3. Пока в копилке хватает времени на шаг — двигаем змейку и тратим время из копилки
   while (accumulatedTime >= STEP_INTERVAL) {
