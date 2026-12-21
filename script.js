@@ -222,21 +222,32 @@ function draw() {
   // Если игра окончена (проигрыш или победа), рисуем экран с итогом поверх поля
   if (gameState === 'gameover' || gameState === 'win') {
     restartBtn.style.display = 'block'; // показываем кнопку «Заново»
-    ctx.fillStyle = 'rgba(85, 71, 71, 0.7)'; // полупрозрачный чёрный фон
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)'; // затемняем поле
     ctx.fillRect(0, 0, fieldPx, fieldPx);
 
-    ctx.fillStyle = 'white';
     ctx.textAlign = 'center';
 
-    // Заголовок
-    ctx.font = 'bold 28px sans-serif';
+    // 1. Заголовок (Победа или Игра окончена)
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 26px sans-serif';
     const title = gameState === 'win' ? 'Победа!' : 'Игра окончена';
-    ctx.fillText(title, fieldPx / 2, fieldPx / 2 - 20);
+    ctx.fillText(title, fieldPx / 2, fieldPx * 0.22);
 
-    // Итоговый счёт
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Счёт: ' + score, fieldPx / 2, fieldPx / 2 + 15);
+    // 2. Отдельная яркая плашка, если побит рекорд
+    if (isNewRecord) {
+      ctx.fillStyle = '#ffd54f'; // золотисто-жёлтый цвет
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('★ Новый рекорд! ★', fieldPx / 2, fieldPx * 0.32);
+    }
 
+    // 3. Четыре пункта статистики: счёт, рекорд, длина и время
+    ctx.fillStyle = 'white';
+    ctx.font = '17px sans-serif';
+    const seconds = Math.floor(elapsedTime);
+    ctx.fillText('Счёт: ' + score, fieldPx / 2, fieldPx * 0.42);
+    ctx.fillText('Рекорд: ' + highScore, fieldPx / 2, fieldPx * 0.50);
+    ctx.fillText('Длина: ' + snake.length, fieldPx / 2, fieldPx * 0.58);
+    ctx.fillText('Время: ' + seconds + ' сек', fieldPx / 2, fieldPx * 0.66);
   }
 }
 
