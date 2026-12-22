@@ -95,6 +95,9 @@ function moveSnake() {
   // Если врезались в стену или в себя — останавливаем игру
   if (hitWall || hitSelf) {
     gameState = 'gameover';
+    if (!prefersReducedMotion) {
+      shakeTime = 300;
+    }
     return;
   }
 
@@ -110,6 +113,10 @@ function moveSnake() {
       isNewRecord = true;
       localStorage.setItem('snakeHighScore', highScore);
     }
+     // Запускаем вспышку на клетке съеденной еды на 250 мс, если не включено уменьшение движения
+    if (!prefersReducedMotion) {
+  eatEffect = { x: newHead.x, y: newHead.y, time: 250 };
+}
     spawnFood();
   } else {
     // Если еду не съели: удаляем последнюю клетку с конца списка (хвост подтягивается)
@@ -141,6 +148,10 @@ const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
 const restartBtn = document.getElementById('restart-btn');
 const pauseBtn = document.getElementById('pause-btn');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let shakeTime = 0;
+// Хранит данные вспышки при поедании еды: координаты клетки и оставшееся время (null, если эффекта сейчас нет)
+let eatEffect = null;  // { x, y, time }
 
 // Функция переключает игру между активным режимом и паузой
 function togglePause() {
@@ -197,12 +208,38 @@ function drawCell(cell, color) {
 }
 
 // Рисует всё поле целиком
-function draw() {
+  function draw() {
+  if (shakeTime > 0) {
+    const dx = (Math.random() - 0.5) * 10; // случайный сдвиг от -5 до +5 пикселей
+    const dy = (Math.random() - 0.5) * 10;
+    canvas.style.transform = `translate(${dx}px, ${dy}px)`;
+  } else {
+    canvas.style.transform = 'translate(0, 0)';
+  }
   const fieldPx = FIELD_SIZE * CELL_SIZE;
   ctx.clearRect(0, 0, fieldPx, fieldPx);
 
   snake.forEach(cell => drawCell(cell, 'green'));
   drawCell(food, 'red');
+  // Рисуем расширяющееся кольцо-вспышку, если змейка только что съела еду
+  if (eatEffect) {
+    // Считаем прогресс анимации от 0 (начало) до 1 (конец)
+    const progress = 1 - eatEffect.time / 250;
+
+    // Находим центр клетки в пикселях (вычитаем/прибавляем 0.5, чтобы попасть ровно в середину)
+    const centerX = (eatEffect.x - 0.5) * CELL_SIZE;
+    const centerY = (FIELD_SIZE - eatEffect.y + 0.5) * CELL_SIZE;
+
+    // Радиус кольца плавно растёт от 0.4 до 1.2 размера клетки
+    const radius = CELL_SIZE * (0.4 + progress * 0.8);
+
+    // Цвет золотистый, а прозрачность плавно тает от 1 до 0
+    ctx.strokeStyle = `rgba(255, 213, 79, ${1 - progress})`;
+    ctx.lineWidth = 3; // толщина линии кольца в пикселях
+    ctx.beginPath(); // начинаем новый контур
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2); // рисуем полный круг (от 0 до 2π)
+    ctx.stroke(); // обводим контур на холсте
+  }
   // Рисуем текущий счёт в левом верхнем углу во время игры
   ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
   ctx.font = 'bold 16px sans-serif';
@@ -263,26 +300,35 @@ const STEP_INTERVAL = 500;
 let lastTime = 0;        // время предыдущего кадра
 let accumulatedTime = 0; // копилка времени с прошлого шага
 
-function gameLoop(currentTime) {
-  // Если игра не в режиме 'playing', просто рисуем кадр и ждём дальше
-  if (gameState !== 'playing') {
-    lastTime = 0; // сбрасываем время, чтобы после паузы не было резкого прыжка
-    draw();
-    requestAnimationFrame(gameLoop);
-    return;
-  }
-
-  // 1. На самом первом кадре просто запоминаем время старта, чтобы не было скачка
+  function gameLoop(currentTime) {
   if (lastTime === 0) {
     lastTime = currentTime;
   }
-
-  // 2. Считаем, сколько миллисекунд прошло с прошлого кадра, и кладём в копилку
   const deltaTime = currentTime - lastTime;
   lastTime = currentTime;
-  accumulatedTime += deltaTime;
-  // Копим время текущей партии в секундах (deltaTime в миллисекундах, поэтому делим на 1000)
-  elapsedTime += deltaTime / 1000;
+
+  // Уменьшаем таймер тряски, если он запущен
+  if (shakeTime > 0) {
+    shakeTime = Math.max(0, shakeTime - deltaTime);
+  }
+  // Если эффект поедания активен - уменьшаем его оставшееся время
+ if (eatEffect) {
+  eatEffect.time -= deltaTime; // вычитаем время прошедшее с прошлого кадра
+  if (eatEffect.time <= 0) {
+    eatEffect = null;  // когда время вышло, выключаем эффект
+  }
+}
+  //Если игра не в режиме 'playing', просто рисуем кадр и ждём дальше
+
+if (gameState !== 'playing') { 
+  draw();
+   requestAnimationFrame(gameLoop);
+   return; 
+  }
+   // 3. Кладём время в копилку шага и в таймер текущей партии 
+   accumulatedTime += deltaTime;
+   elapsedTime += deltaTime / 1000;
+  
 
   // 3. Пока в копилке хватает времени на шаг — двигаем змейку и тратим время из копилки
   while (accumulatedTime >= STEP_INTERVAL) {
@@ -423,4 +469,5 @@ document.getElementById('btn-right').addEventListener('click', () => {
   if (gameState === 'playing' && direction.x !== -1) {
     nextDirection = { x: 1, y: 0 };
   }
+
 });
