@@ -137,6 +137,8 @@ function restartGame() {
   elapsedTime = 0;
   accumulatedTime = 0;
   lastTime = 0;
+  shakeTime = 0;      // сбрасываем таймер тряски экрана
+  eatEffect = null;   // убираем эффект вспышки от съеденной еды
   gameState = 'playing';
   spawnFood();
   restartBtn.style.display = 'none'; // прячем кнопку при старте новой игры
@@ -148,7 +150,15 @@ const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
 const restartBtn = document.getElementById('restart-btn');
 const pauseBtn = document.getElementById('pause-btn');
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Создаём объект отслеживания системной настройки «Уменьшить движение»
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Сохраняем текущее значение настройки (true — уменьшить движение, false — обычные анимации)
+let prefersReducedMotion = reducedMotionQuery.matches;
+
+// Если пользователь изменит эту настройку в системе или в браузере — сразу обновляем переменную
+reducedMotionQuery.addEventListener('change', (event) => {
+  prefersReducedMotion = event.matches;
+});
 let shakeTime = 0;
 // Хранит данные вспышки при поедании еды: координаты клетки и оставшееся время (null, если эффекта сейчас нет)
 let eatEffect = null;  // { x, y, time }
