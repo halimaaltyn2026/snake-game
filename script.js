@@ -33,95 +33,57 @@ let isNewRecord = false;
 
 // Время текущей партии в секундах
 let elapsedTime = 0;
-// Функция ставит еду в случайную свободную клетку
+// Функция ставит еду в случайную свободную клетку (использует чистую функцию из game.js)
 function spawnFood() {
-  // 1. Создаём пустой список для всех свободных клеток
-  const freeCells = [];
+  const newFood = getFreeFoodPosition(FIELD_SIZE, snake);
 
-  // 2. Перебираем все столбцы (x от 1 до 20) и все строки (y от 1 до 20)
-  for (let x = 1; x <= FIELD_SIZE; x++) {
-    for (let y = 1; y <= FIELD_SIZE; y++) {
-      // Проверяем, есть ли на клетке (x, y) хотя бы один кусочек змейки
-      const isOccupied = snake.some(segment => segment.x === x && segment.y === y);
-
-      // Если клетка НЕ занята змейкой — добавляем её в список свободных
-      if (!isOccupied) {
-        freeCells.push({ x, y });
-      }
-    }
-  }
-
-  // 3. Если свободных клеток больше нет (змейка заняла всё поле) — это победа!
-  if (freeCells.length === 0) {
-    gameState = 'win'; // или 'gameover', позже выведем экран победы
+  if (newFood === null) {
+    gameState = 'win';
     return;
   }
 
-  // 4. Выбираем случайный номер клетки от 0 до (длина списка - 1)
-  const randomIndex = Math.floor(Math.random() * freeCells.length);
-
-  // 5. Ставим еду в выбранную свободную клетку
-  food = freeCells[randomIndex];
+  food = newFood;
 }
-  
-// Функция делает один шаг змейки по клеткам
+
+// Функция делает один шаг змейки, вызывая чистую логику stepGame
 function moveSnake() {
-  // 0. Применяем направление, которое игрок успел выбрать к этому шагу
-  direction = nextDirection;
+  // 1. Собираем текущее состояние в один объект и передаём в чистую функцию
+  const nextState = stepGame({
+    fieldSize: FIELD_SIZE,
+    snake,
+    food,
+    direction,
+    nextDirection,
+    score,
+    gameState
+  });
 
-  // 1. Находим текущую голову (она всегда первая в списке, под номером 0)
-  const head = snake[0];
+  // 2. Обновляем игровые переменные из нового состояния
+  snake = nextState.snake;
+  food = nextState.food;
+  direction = nextState.direction;
+  score = nextState.score;
+  gameState = nextState.gameState;
 
-  // 2. Вычисляем координаты новой головы, прибавляя направление
-  const newHead = {
-    x: head.x + direction.x,
-    y: head.y + direction.y
-  };
-
-  // 3. Проверяем, попала ли новая голова на клетку с едой
-  const ateFood = (newHead.x === food.x && newHead.y === food.y);
-
-  // 4. Проверяем столкновение со стенами (поле от 1 до 20)
-  const hitWall = (
-    newHead.x < 1 || newHead.x > FIELD_SIZE ||
-    newHead.y < 1 || newHead.y > FIELD_SIZE
-  );
-
-  // 5. Проверяем столкновение с телом змейки
-  // Если еду не съели, самый кончик хвоста сейчас уедет, поэтому проверяем всё тело без него
-  const bodyToCheck = ateFood ? snake : snake.slice(0, -1);
-  const hitSelf = bodyToCheck.some(segment => segment.x === newHead.x && segment.y === newHead.y);
-
-  // Если врезались в стену или в себя — останавливаем игру
-  if (hitWall || hitSelf) {
-    gameState = 'gameover';
+  // 3. Включаем визуальные эффекты и сохраняем рекорд (это уже работа интерфейса, а не чистой логики)
+  if (gameState === 'gameover') {
     if (!prefersReducedMotion) {
       shakeTime = 300;
     }
     return;
   }
 
-  // 6. Добавляем новую голову в самое начало списка
-  snake.unshift(newHead);
-
-  if (ateFood) {
-    // Если съели еду: прибавляем очко, ставим новую еду и НЕ удаляем хвост (змейка растёт!)
-    score += 1;
-    // Если текущий счёт превысил рекорд — обновляем рекорд и сохраняем в память браузера
+  if (nextState.ateFood) {
     if (score > highScore) {
       highScore = score;
       isNewRecord = true;
       localStorage.setItem('snakeHighScore', highScore);
     }
-     // Запускаем вспышку на клетке съеденной еды на 250 мс, если не включено уменьшение движения
     if (!prefersReducedMotion) {
-  eatEffect = { x: newHead.x, y: newHead.y, time: 250 };
-}
-    spawnFood();
-  } else {
-    // Если еду не съели: удаляем последнюю клетку с конца списка (хвост подтягивается)
-    snake.pop(); 
-  }   
+      // Голова змейки сейчас стоит как раз на клетке съеденной еды
+      eatEffect = { x: snake[0].x, y: snake[0].y, time: 250 };
+    }
+  }
 }
 // Функция сбрасывает игру в начальное состояние для новой партии
 function restartGame() {
