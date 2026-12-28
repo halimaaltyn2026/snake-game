@@ -33,6 +33,8 @@ let isNewRecord = false;
 
 // Время текущей партии в секундах
 let elapsedTime = 0;
+// Показывать ли подсказку по управлению на старте (исчезает после первого хода)
+let showControlsHint = true;
 // Функция ставит еду в случайную свободную клетку (использует чистую функцию из game.js)
 function spawnFood() {
   const newFood = getFreeFoodPosition(FIELD_SIZE, snake);
@@ -47,6 +49,8 @@ function spawnFood() {
 
 // Функция делает один шаг змейки, вызывая чистую логику stepGame
 function moveSnake() {
+  // Убираем стартовую подсказку, как только змейка начала движение
+  showControlsHint = false;
   // 1. Собираем текущее состояние в один объект и передаём в чистую функцию
   const nextState = stepGame({
     fieldSize: FIELD_SIZE,
@@ -102,6 +106,7 @@ function restartGame() {
   shakeTime = 0;      // сбрасываем таймер тряски экрана
   eatEffect = null;   // убираем эффект вспышки от съеденной еды
   gameState = 'playing';
+  showControlsHint = true; // при старте новой партии снова показываем подсказку до первого хода
   spawnFood();
   restartBtn.style.display = 'none'; // прячем кнопку при старте новой игры
 }
@@ -143,14 +148,14 @@ restartBtn.addEventListener('click', restartGame);
 // Размер клетки в пикселях. Считается при настройке холста
 let CELL_SIZE = 20;
 
-// Настраивает холст: размер под экран и чёткость
+// Настраивает холст: размер под экран (и вертикальный, и горизонтальный) и чёткость
 function setupCanvas() {
-  // Сколько физических пикселей экрана приходится на один обычный.
-  // На телефоне обычно 2 или 3, на ноутбуке 1.
   const dpr = window.devicePixelRatio || 1;
 
-  // Поле не шире 400 и не шире экрана (с запасом 20 на отступы)
-  const maxSize = Math.min(window.innerWidth - 20, 400);
+  // Учитываем и ширину экрана, и его высоту (оставляем ~230px на кнопку «Пауза» и крестовину)
+  const availableWidth = window.innerWidth - 20;
+  const availableHeight = Math.max(180, window.innerHeight - 230);
+  const maxSize = Math.min(availableWidth, availableHeight, 400);
 
   // Клетка целого размера, чтобы границы были резкими
   CELL_SIZE = Math.floor(maxSize / FIELD_SIZE);
@@ -217,6 +222,18 @@ function drawCell(cell, color) {
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('Счёт: ' + score, 10, 22);
+  // На самом старте (до первого хода) показываем понятную подсказку по управлению
+  if (showControlsHint && gameState === 'playing') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(10, fieldPx - 44, fieldPx - 20, 34);
+
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'center';
+    // Подстраиваем размер шрифта, если экран повернули и поле стало компактным
+    const hintFontSize = Math.max(11, Math.floor(fieldPx / 28));
+    ctx.font = `${hintFontSize}px sans-serif`;
+    ctx.fillText('Управление: свайп, кнопки или стрелки', fieldPx / 2, fieldPx - 22);
+  }
   // Если игра на паузе — рисуем полупрозрачный фон и надпись «Пауза»
   if (gameState === 'paused') {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
