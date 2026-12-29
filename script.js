@@ -148,16 +148,6 @@ restartBtn.addEventListener('click', restartGame);
 // Размер клетки в пикселях. Считается при настройке холста
 let CELL_SIZE = 20;
 
-LL_SIZE * FIELD_SIZE;
-
-  // Размер, который видит человек
-  canvas.style.width = cssSize + 'px';
-  canvas.style.height = cssSize + 'px';
-
-  // Реальное число пикселей холста: больше на плотных экранах
-  canvas.width = cssSize * dpr;
-  canvas.height = cssSi// Настраивает холст: размер под экран (и вертикальный, и горизонтальный) и чёткость
-// Настраивает холст: размер под экран (и вертикальный, и горизонтальный) и чёткость
 function setupCanvas() {
   const dpr = window.devicePixelRatio || 1;
 
