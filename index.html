@@ -4,25 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Змейка</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 10px;
+      min-height: 100dvh;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: sans-serif;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      gap: 6px;
+    }
+
+    .dpad button {
+      height: 50px;
+      font-size: 20px;
+      border-radius: 8px;
+      border: 1px solid #333;
+      background: #f5f5f5;
+      cursor: pointer;
+    }
+
+    /* Когда телефон повернули горизонтально — ставим поле слева, а кнопки справа */
+    @media (orientation: landscape) and (max-height: 550px) {
+      body {
+        flex-direction: row;
+        gap: 24px;
+      }
+    }
+  </style>
 </head>
-<body style="text-align: center; margin: 10px 0;">
-  <div style="margin-bottom: 10px;">
-    <button
-      id="pause-btn"
-      style="
-        padding: 8px 18px;
-        font-size: 16px;
-        font-weight: bold;
-        cursor: pointer;
-        border-radius: 6px;
-        border: 1px solid #333;
-        background-color: #f5f5f5;
-      "
-    >
-      Пауза
-    </button>
-  </div>
- <div style="position: relative; display: inline-block;">
+<body>
+  <!-- Игровое поле и кнопка «Заново» поверх него -->
+  <div style="position: relative; display: inline-block;">
     <canvas id="field" style="border: 1px solid black; display: block; touch-action: none;"></canvas>
     <button
       id="restart-btn"
@@ -45,17 +74,36 @@
       Заново
     </button>
   </div>
-  <!-- Экранные кнопки управления (крестовина под игровым полем) -->
-  <div style="margin-top: 12px; display: grid; justify-content: center; grid-template-columns: repeat(3, 56px); gap: 6px;">
-    <div></div>
-    <button id="btn-up" style="height: 50px; font-size: 20px; border-radius: 8px; border: 1px solid #333; background: #f5f5f5; cursor: pointer;">▲</button>
-    <div></div>
 
-    <button id="btn-left" style="height: 50px; font-size: 20px; border-radius: 8px; border: 1px solid #333; background: #f5f5f5; cursor: pointer;">◀</button>
-    <button id="btn-down" style="height: 50px; font-size: 20px; border-radius: 8px; border: 1px solid #333; background: #f5f5f5; cursor: pointer;">▼</button>
-    <button id="btn-right" style="height: 50px; font-size: 20px; border-radius: 8px; border: 1px solid #333; background: #f5f5f5; cursor: pointer;">▶</button>
+  <!-- Блок управления: кнопка «Пауза» и крестовина со стрелками -->
+  <div class="controls">
+    <button
+      id="pause-btn"
+      style="
+        padding: 8px 18px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid #333;
+        background-color: #f5f5f5;
+      "
+    >
+      Пауза
+    </button>
+
+    <div class="dpad">
+      <div></div>
+      <button id="btn-up">▲</button>
+      <div></div>
+
+      <button id="btn-left">◀</button>
+      <button id="btn-down">▼</button>
+      <button id="btn-right">▶</button>
+    </div>
   </div>
-<script src="game.js"></script>
-<script src="script.js"></script>
+
+  <script src="game.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

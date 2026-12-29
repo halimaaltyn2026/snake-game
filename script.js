@@ -148,13 +148,25 @@ restartBtn.addEventListener('click', restartGame);
 // Размер клетки в пикселях. Считается при настройке холста
 let CELL_SIZE = 20;
 
+LL_SIZE * FIELD_SIZE;
+
+  // Размер, который видит человек
+  canvas.style.width = cssSize + 'px';
+  canvas.style.height = cssSize + 'px';
+
+  // Реальное число пикселей холста: больше на плотных экранах
+  canvas.width = cssSize * dpr;
+  canvas.height = cssSi// Настраивает холст: размер под экран (и вертикальный, и горизонтальный) и чёткость
 // Настраивает холст: размер под экран (и вертикальный, и горизонтальный) и чёткость
 function setupCanvas() {
   const dpr = window.devicePixelRatio || 1;
 
-  // Учитываем и ширину экрана, и его высоту (оставляем ~230px на кнопку «Пауза» и крестовину)
-  const availableWidth = window.innerWidth - 20;
-  const availableHeight = Math.max(180, window.innerHeight - 230);
+  // Проверяем, повёрнут ли телефон горизонтально (альбомный режим)
+  const isLandscapePhone = window.innerWidth > window.innerHeight && window.innerHeight <= 550;
+
+  // В горизонтальном режиме кнопки стоят сбоку (запас 220px по ширине), а в вертикальном — сверху и снизу (запас 230px по высоте)
+  const availableWidth = isLandscapePhone ? window.innerWidth - 220 : window.innerWidth - 20;
+  const availableHeight = isLandscapePhone ? window.innerHeight - 24 : Math.max(180, window.innerHeight - 230);
   const maxSize = Math.min(availableWidth, availableHeight, 400);
 
   // Клетка целого размера, чтобы границы были резкими
@@ -172,7 +184,6 @@ function setupCanvas() {
   // Масштабируем кисть, чтобы рисовать по-прежнему в обычных пикселях
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-
 // Рисует одну клетку нужным цветом
 function drawCell(cell, color) {
   ctx.fillStyle = color;
